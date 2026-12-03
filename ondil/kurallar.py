@@ -150,53 +150,6 @@ def bağlam_özgüllük(ad):
     return (-len(atomlar), genellik, ad)
 
 
-def _ayrı(f, kendi, diğer):
-    return all(f(w, i) for w, i in kendi) and not any(f(w, i) for w, i in diğer)
-
-
-def _bağlam_ara(kendi, diğer):
-    if not kendi or not diğer:
-        return None
-
-    for ad in (a for a, _ in _SOL_KABA + _SAĞ_KABA + _TEKİL_KABA):
-        if _ayrı(_KABALAR[ad], kendi, diğer):
-            return ad
-
-    for ad, f in _SINIF_SOL + _SINIF_SAĞ + _UYUM:
-        if _ayrı(f, kendi, diğer):
-            return ad
-
-    sol_sınıf = [(ad, f) for ad, f in _SOL_KABA + _SINIF_SOL + _UYUM
-                 if all(f(w, i) for w, i in kendi)]
-    sağ_sınıf = [(ad, f) for ad, f in _SAĞ_KABA + _SINIF_SAĞ
-                 if all(f(w, i) for w, i in kendi)]
-    for sad, sf in sol_sınıf:
-        for rad, rf in sağ_sınıf:
-            if not any(sf(w, i) and rf(w, i) for w, i in diğer):
-                return sad + BİRLEŞTİRİCİ + rad
-
-    if len(kendi) < MIN_BAĞLAM_DESTEĞİ:
-        return None
-
-    sol_harfler = sorted({taban(w[i - 1]) for w, i in kendi if i > 0})
-    sağ_harfler = sorted({taban(w[i + 1]) for w, i in kendi if i + 1 < len(w)})
-    sol_özgül = [(f"{p} ardında", _harf_işlevi(p, "ardında")) for p in sol_harfler]
-    sağ_özgül = [(f"{p} önünde", _harf_işlevi(p, "önünde")) for p in sağ_harfler]
-    for ad, f in sol_özgül + sağ_özgül:
-        if _ayrı(f, kendi, diğer):
-            return ad
-
-    sol_aday = sol_sınıf + [(ad, f) for ad, f in sol_özgül
-                            if all(f(w, i) for w, i in kendi)]
-    sağ_aday = sağ_sınıf + [(ad, f) for ad, f in sağ_özgül
-                            if all(f(w, i) for w, i in kendi)]
-    for sad, sf in sol_aday:
-        for rad, rf in sağ_aday:
-            if not any(sf(w, i) and rf(w, i) for w, i in diğer):
-                return sad + BİRLEŞTİRİCİ + rad
-    return None
-
-
 _SÖZCÜK_NO = {}
 _SÖZCÜKLER = []
 
@@ -211,6 +164,99 @@ def _sözcük_no(w):
     return no
 
 
+_MASKE_ATOMLARI = (_SOL_KABA + _SAĞ_KABA + _TEKİL_KABA
+                   + _SINIF_SOL + _SINIF_SAĞ + _UYUM)
+_BİT = {ad: 1 << sıra for sıra, (ad, _) in enumerate(_MASKE_ATOMLARI)}
+_TÜM_BİTLER = (1 << len(_MASKE_ATOMLARI)) - 1
+_SOL_ADLARI = [ad for ad, _ in _SOL_KABA + _SINIF_SOL + _UYUM]
+_SAĞ_ADLARI = [ad for ad, _ in _SAĞ_KABA + _SINIF_SAĞ]
+
+_KONUM_BİLGİSİ = {}
+
+
+def _konum_bilgisi(no, i):
+    bilgi = _KONUM_BİLGİSİ.get((no, i))
+    if bilgi is None:
+        w = _SÖZCÜKLER[no]
+        maske = 0
+        for ad, f in _MASKE_ATOMLARI:
+            if f(w, i):
+                maske |= _BİT[ad]
+        sol = taban(w[i - 1]) if i > 0 else None
+        sağ = taban(w[i + 1]) if i + 1 < len(w) else None
+        bilgi = (maske, sol, sağ)
+        _KONUM_BİLGİSİ[(no, i)] = bilgi
+    return bilgi
+
+
+def _sınıf_sınaması(ad):
+    bit = _BİT[ad]
+    return lambda bilgi: bilgi[0] & bit != 0
+
+
+def _sol_harf_sınaması(harf):
+    return lambda bilgi: bilgi[1] == harf
+
+
+def _sağ_harf_sınaması(harf):
+    return lambda bilgi: bilgi[2] == harf
+
+
+def _ayrı(sına, kendi, diğer):
+    return all(sına(b) for b in kendi) and not any(sına(b) for b in diğer)
+
+
+def _bağlam_ara(kendi_yerleri, diğer_yerleri):
+    if not kendi_yerleri or not diğer_yerleri:
+        return None
+    kendi = [_konum_bilgisi(no, i) for no, i in kendi_yerleri]
+    diğer = [_konum_bilgisi(no, i) for no, i in diğer_yerleri]
+
+    kendinde_hep = _TÜM_BİTLER
+    for maske, _, _ in kendi:
+        kendinde_hep &= maske
+    diğerinde_bir = 0
+    for maske, _, _ in diğer:
+        diğerinde_bir |= maske
+
+    ayıran = kendinde_hep & ~diğerinde_bir
+    if ayıran:
+        ilk_sıra = (ayıran & -ayıran).bit_length() - 1
+        return _MASKE_ATOMLARI[ilk_sıra][0]
+
+    sol_sınıf = [(ad, _sınıf_sınaması(ad)) for ad in _SOL_ADLARI
+                 if kendinde_hep & _BİT[ad]]
+    sağ_sınıf = [(ad, _sınıf_sınaması(ad)) for ad in _SAĞ_ADLARI
+                 if kendinde_hep & _BİT[ad]]
+    diğer_maskeleri = {maske for maske, _, _ in diğer}
+    for sad, _ in sol_sınıf:
+        for rad, _ in sağ_sınıf:
+            ikisi = _BİT[sad] | _BİT[rad]
+            if not any(maske & ikisi == ikisi for maske in diğer_maskeleri):
+                return sad + BİRLEŞTİRİCİ + rad
+
+    if len(kendi) < MIN_BAĞLAM_DESTEĞİ:
+        return None
+
+    sol_harfler = sorted({sol for _, sol, _ in kendi if sol is not None})
+    sağ_harfler = sorted({sağ for _, _, sağ in kendi if sağ is not None})
+    sol_özgül = [(f"{p} ardında", _sol_harf_sınaması(p)) for p in sol_harfler]
+    sağ_özgül = [(f"{p} önünde", _sağ_harf_sınaması(p)) for p in sağ_harfler]
+    for ad, sına in sol_özgül + sağ_özgül:
+        if _ayrı(sına, kendi, diğer):
+            return ad
+
+    sol_aday = sol_sınıf + [(ad, sına) for ad, sına in sol_özgül
+                            if all(sına(b) for b in kendi)]
+    sağ_aday = sağ_sınıf + [(ad, sına) for ad, sına in sağ_özgül
+                            if all(sına(b) for b in kendi)]
+    for sad, ssına in sol_aday:
+        for rad, rsına in sağ_aday:
+            if not any(ssına(b) and rsına(b) for b in diğer):
+                return sad + BİRLEŞTİRİCİ + rad
+    return None
+
+
 _AYIR_ÖNBELLEK = {}
 
 
@@ -219,10 +265,7 @@ def ayır(kendi_yerleri, diğer_yerleri, sözcük_noları):
     diğer = tuple((sözcük_noları[k], i) for k, i in diğer_yerleri)
     anahtar = (kendi, diğer, MIN_BAĞLAM_DESTEĞİ)
     if anahtar not in _AYIR_ÖNBELLEK:
-        _AYIR_ÖNBELLEK[anahtar] = _bağlam_ara(
-            [(_SÖZCÜKLER[no], i) for no, i in kendi],
-            [(_SÖZCÜKLER[no], i) for no, i in diğer],
-        )
+        _AYIR_ÖNBELLEK[anahtar] = _bağlam_ara(kendi, diğer)
     return _AYIR_ÖNBELLEK[anahtar]
 
 
