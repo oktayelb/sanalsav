@@ -61,26 +61,45 @@ class Seri:
     doğum_olayları: list = field(default_factory=list)
 
 
+def _yan_yana_göçüşüm(sütunlar, i):
+    if i + 1 >= len(sütunlar):
+        return None
+    (a1, b1), (a2, b2) = sütunlar[i], sütunlar[i + 1]
+    if BOŞ in (a1, b1, a2, b2) or a1 == a2:
+        return None
+    if a1 == b2 and a2 == b1:
+        return (a1, a2), 2
+    return None
+
+
+def _boşluklu_göçüşüm(sütunlar, i):
+    if i + 2 >= len(sütunlar):
+        return None
+    (a1, b1), (a2, b2), (a3, b3) = sütunlar[i], sütunlar[i + 1], sütunlar[i + 2]
+    if a2 != b2 or a2 == BOŞ:
+        return None
+    if b1 == BOŞ and a3 == BOŞ and a1 == b3 and a1 not in (BOŞ, a2):
+        return (a1, a2), 3
+    if a1 == BOŞ and b3 == BOŞ and b1 == a3 and b1 not in (BOŞ, a2):
+        return (a2, a3), 3
+    return None
+
+
 def _metatez_ayıkla(sütunlar):
     olaylar = []
     yeni = []
     i = 0
     while i < len(sütunlar):
-        if i + 1 < len(sütunlar):
-            (a1, b1), (a2, b2) = sütunlar[i], sütunlar[i + 1]
-            if (
-                BOŞ not in (a1, b1, a2, b2)
-                and a1 != a2
-                and a1 == b2
-                and a2 == b1
-            ):
-                yeni.append((a1, a1))
-                yeni.append((a2, a2))
-                olaylar.append((len(yeni) - 2, (a1, a2)))
-                i += 2
-                continue
-        yeni.append(sütunlar[i])
-        i += 1
+        bulunan = _yan_yana_göçüşüm(sütunlar, i) or _boşluklu_göçüşüm(sütunlar, i)
+        if bulunan is None:
+            yeni.append(sütunlar[i])
+            i += 1
+            continue
+        (x, y), boy = bulunan
+        olaylar.append((len(yeni), (x, y)))
+        yeni.append((x, x))
+        yeni.append((y, y))
+        i += boy
     return yeni, olaylar
 
 

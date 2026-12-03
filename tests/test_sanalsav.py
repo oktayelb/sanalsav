@@ -44,6 +44,18 @@ class HizalamaTesti(unittest.TestCase):
         self.assertEqual("".join(b for _, b in sütunlar if b != BOŞ), "dog")
 
 
+class GöçüşümTesti(unittest.TestCase):
+    def test_yan_yana_ve_boşluklu_göçüşüm(self):
+        for a, b, çift in [("ekşi", "eşki", ("k", "ş")), ("kirpik", "kiprik", ("r", "p")),
+                           ("yaprak", "yarpaq", ("p", "r"))]:
+            _, olaylar = insa._metatez_ayıkla(hizala(list(a), list(b)))
+            self.assertEqual([ç for _, ç in olaylar], [çift])
+
+    def test_göçüşüm_olmayan_sözcük(self):
+        _, olaylar = insa._metatez_ayıkla(hizala(list("toprak"), list("topraq")))
+        self.assertEqual(olaylar, [])
+
+
 class KuralTesti(unittest.TestCase):
     def test_sınıf_bağlamı(self):
         ön_ünlü_önünde = bağlam_işlevi("ön ünlü önünde")
