@@ -53,7 +53,7 @@ Dil adları `diller/<ad>.txt` dosyalarına çözülür (27 dil hazırdır, bkz.
 | `--tarama` | | harf ~ düzenlilik ödünleşim tablosunu yazdır |
 | `--en-az-katman N` | 0 | dal başına en az katman |
 | `--ön-dil-incelt` | | türetilmiş harfleri tabanına katmayı dene (yavaş) |
-| `--geç-ayrışma mdl\|harf` | | ön dil harflerini geç ayrışmayla birleştir (deneysel, yavaş) |
+| `--geç-ayrışma mdl\|harf` | | ön dil harflerini geç ayrışmayla birleştir (deneysel) |
 
 ## Çıktı
 
@@ -134,7 +134,10 @@ yansımaları 1. katmanda ayrılamıyorsa iki yol denenir: **ortak ön ek** (yan
 birlikte değişir, sonra ayrışır) ve **geç ilk adım** (değişim sonraki bir katmanda,
 o katmanın ortamıyla olur). Birleşme yalnız istisna 0 kalırsa kabul edilir; `mdl`
 ölçütünde ayrıca açıklama uzunluğu artmamalıdır. Adaylar bütün çekirdeklerde paralel
-denenir.
+denenir. Bir aday, ancak temel serinin her dalda gerektirdiği onarım turunun iki
+katından fazlasını isterse ya da bir dalda çözülemeyen çakışma kalırsa erken elenir;
+kabul edilen her birleşme sınırsız yeniden doğrulanır. Akrabasız çiftlerde 10-35 sn
+sürer.
 
 | Diller | Ölçüt | Ön dil harfi | Kural | Ara etiket | Katman | MDL (bit) |
 |---|---|---|---|---|---|---|

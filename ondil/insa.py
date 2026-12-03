@@ -622,7 +622,8 @@ def _gruplar_kur(atama, korr_yerleri, hizalamalar, düzensiz):
 
 
 def _tamamla(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
-             çiftler, en_az_katman, katmanlar=None, geç_ayrışma=False):
+             çiftler, en_az_katman, katmanlar=None, geç_ayrışma=False,
+             en_çok_turlar=None, çözülemezse_bırak=False):
     sayaç = _sayaç_tohumu(atama)
     protolar = _proto_kelimeler(hizalamalar, atama)
     gruplar = _gruplar_kur(atama, korr_yerleri, hizalamalar, düzensiz)
@@ -633,6 +634,7 @@ def _tamamla(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
 
     katman, tablolar = [], []
     etiketli_sayısı = 0
+    turlar = []
     for dal in DALLAR:
         dal_grupları = [g for g in gruplar if g.dal == dal]
         serbestler = []
@@ -650,11 +652,18 @@ def _tamamla(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
             sözcükler.append(list(range(len(sütunlar))))
             sütun_grubu.append(sg)
         T0 = max([len(g.zincir) - 1 for g in dal_grupları if g.zincir] + [0])
-        T, tablo, etiket, _ = zamanlama.zamanla(
+        if en_çok_turlar is None:
+            en_çok_tur = zamanlama.EN_ÇOK_TUR
+        else:
+            en_çok_tur = en_çok_turlar[dal]
+        T, tablo, etiket, çözülemeyen, tur = zamanlama.zamanla(
             dal_grupları + serbestler, sözcükler, sütun_grubu,
             T0, sayaç, en_az_katman,
             katmanlar=katmanlar[dal] if katmanlar else None,
-            geç_ayrışma=geç_ayrışma)
+            geç_ayrışma=geç_ayrışma, en_çok_tur=en_çok_tur)
+        if çözülemezse_bırak and çözülemeyen > 0:
+            return None
+        turlar.append(tur)
         etiketli_sayısı += etiket
         katman.append(T)
         tablolar.append({
@@ -707,6 +716,7 @@ def _tamamla(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
         "gruplar": gruplar, "katman": katman, "tablolar": tablolar,
         "türevler": türevler, "istisnalar": istisnalar, "protolar": protolar,
         "etiketli_sayısı": etiketli_sayısı, "met_kuralları": met_kuralları,
+        "turlar": turlar,
     }
 
 

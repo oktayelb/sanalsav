@@ -207,8 +207,16 @@ def _konum_bilgisi_hesapla(w, i):
     return (maske, sol, sağ)
 
 
+_TABAN_KONUM_BİLGİLERİ = {}
+
+
 def _konum_bilgileri(w):
-    return [_konum_bilgisi_hesapla(w, i) for i in range(len(w))]
+    tabanlar = tuple(taban(t) for t in w)
+    bilgiler = _TABAN_KONUM_BİLGİLERİ.get(tabanlar)
+    if bilgiler is None:
+        bilgiler = [_konum_bilgisi_hesapla(tabanlar, i) for i in range(len(tabanlar))]
+        _TABAN_KONUM_BİLGİLERİ[tabanlar] = bilgiler
+    return bilgiler
 
 
 def _konum_bilgisi(no, i):

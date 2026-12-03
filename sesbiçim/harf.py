@@ -275,8 +275,20 @@ def ters_adım(a, b):
     return sayı
 
 
+_YOL_LİSTESİ = {}
+
+
 def yollar(a, b, en_çok=12):
     a, b = taban(a), taban(b)
+    anahtar = (a, b, en_çok)
+    sonuç = _YOL_LİSTESİ.get(anahtar)
+    if sonuç is None:
+        sonuç = _yolları_bul(a, b, en_çok)
+        _YOL_LİSTESİ[anahtar] = sonuç
+    return sonuç
+
+
+def _yolları_bul(a, b, en_çok):
     if a == b:
         return [[a]]
     uz = {a: 0}

@@ -39,6 +39,11 @@ geçmişinden geriye dönük çıkarılmıştır.
   adımlarında ters yönün payı Almanca ~ İngilizce'de %18'den %11'e, Türkçe ~
   İngilizce'de %21'den %19'a iner; Türkçe ~ İngilizce ön dil harfi 76'dan 70'e
   düşer. **Sonuçlar değişir.**
+- `--geç-ayrışma` hızlandı (sonuçlar değişmedi): aday denemesinde her dalın onarım
+  turu, temel serinin o dalda gerektirdiği turun iki katı artı 20 ile sınırlanır ve
+  çözülemeyen çakışma kalan aday öbür dalı denemeden elenir; konum bilgileri taban
+  harf dizisine, doğal yol listeleri harf çiftine göre önbelleğe alınır. Akrabasız
+  çiftlerde süre 3,5-7 dakikadan 11-33 saniyeye iner.
 - Hızlandırma (sonuçlar değişmedi): saf yardımcılar ve bağlam araması önbelleğe alınır,
   bağlam araması bit maskesiyle yapılır, zamanlamada onarımın dokunmadığı katmanlar
   yeniden öğrenilmez.

@@ -8,6 +8,8 @@ from . import insa
 from .rapor import açıklama_uzunluğu
 
 _ORTAK = {}
+ADAY_TUR_ÇARPANI = 2
+ADAY_TUR_PAYI = 20
 
 
 def ölç(sonuç, dal_adları):
@@ -59,10 +61,18 @@ def _dene(çift):
     aday = _birleşik(o["atama"], [çift])
     sonuç = insa._tamamla(aday, o["düzensiz"], o["korr_yerleri"], o["hizalamalar"],
                           o["metatezler"], o["çiftler"], o["en_az_katman"],
-                          katmanlar=o["katmanlar"], geç_ayrışma=True)
-    if sonuç["istisnalar"]:
+                          katmanlar=o["katmanlar"], geç_ayrışma=True,
+                          en_çok_turlar=o["aday_turları"], çözülemezse_bırak=True)
+    if sonuç is None or sonuç["istisnalar"]:
         return çift, None
     return çift, ölç(sonuç, o["dal_adları"])
+
+
+def _aday_turları(atama, düzensiz, korr_yerleri, hizalamalar, metatezler, çiftler,
+                  en_az_katman, katmanlar):
+    sonuç = insa._tamamla(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
+                          çiftler, en_az_katman, katmanlar=katmanlar, geç_ayrışma=True)
+    return [ADAY_TUR_ÇARPANI * tur + ADAY_TUR_PAYI for tur in sonuç["turlar"]]
 
 
 def _katmanlar(sonuç, metatezler):
@@ -98,11 +108,15 @@ def birleştir(atama, düzensiz, korr_yerleri, hizalamalar, metatezler, çiftler
                    if ç not in başarısız]
         if not adaylar:
             break
+        katmanlar = _katmanlar(geçerli_sonuç, metatezler)
         _ORTAK.clear()
         _ORTAK.update(atama=geçerli_atama, düzensiz=düzensiz, korr_yerleri=korr_yerleri,
                       hizalamalar=hizalamalar, metatezler=metatezler, çiftler=çiftler,
                       en_az_katman=en_az_katman, dal_adları=dal_adları,
-                      katmanlar=_katmanlar(geçerli_sonuç, metatezler))
+                      katmanlar=katmanlar,
+                      aday_turları=_aday_turları(
+                          geçerli_atama, düzensiz, korr_yerleri, hizalamalar,
+                          metatezler, çiftler, en_az_katman, katmanlar))
         with bağlam.Pool(süreç) as havuz:
             sonuçlar = havuz.map(_dene, adaylar, chunksize=1)
         başarısız |= {ç for ç, m in sonuçlar if m is None}

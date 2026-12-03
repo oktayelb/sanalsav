@@ -167,7 +167,8 @@ def _ortak_önekli(g, n, T):
     return _yerleştir(p, T)
 
 
-def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
+def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False,
+          en_çok_tur=EN_ÇOK_TUR):
     for g in gruplar:
         g.yol_sırası = 0
         if g.serbest:
@@ -304,10 +305,10 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
         return konum
 
     tablo, baştan = None, 1
-    for tur in range(EN_ÇOK_TUR):
+    for tur in range(en_çok_tur):
         tablo, ilk, _ = öğren(dur=True, baştan=baştan, önceki_tablo=tablo)
         if ilk is None:
-            return tablo, _etiket_say(gruplar), 0
+            return tablo, _etiket_say(gruplar), 0, tur + 1
         j, çakışmalar = ilk
         eski_zincirler = {id(g): list(g.zincir) for g in gruplar if not g.serbest}
         onarıldı = False
@@ -324,7 +325,7 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
             break
         baştan = max(1, min(j, ilk_değişen_konum(eski_zincirler)))
     tablo, _, çözülemeyen = öğren(dur=False)
-    return tablo, _etiket_say(gruplar), çözülemeyen
+    return tablo, _etiket_say(gruplar), çözülemeyen, en_çok_tur
 
 
 def _etiket_say(gruplar):
@@ -341,7 +342,8 @@ def _yerleştir(yol_, T):
 
 
 def zamanla(gruplar, sözcükler, sütun_grubu, T_başlangıç, sayaç,
-            en_az_katman=0, katmanlar=None, geç_ayrışma=False):
+            en_az_katman=0, katmanlar=None, geç_ayrışma=False,
+            en_çok_tur=EN_ÇOK_TUR):
     en_iyi = None
     taban_T = max(T_başlangıç, en_az_katman)
     denenecek = katmanlar or [taban_T + ek for ek in EK_KATMANLAR]
@@ -350,17 +352,18 @@ def zamanla(gruplar, sözcükler, sütun_grubu, T_başlangıç, sayaç,
         deneme_sayaç = dict(sayaç)
         for g in gruplar:
             g.__dict__.pop("ortak_denenen", None)
-        tablo, etiket, çözülemeyen = _dene(gruplar, sözcükler, sütun_grubu,
-                                           T, deneme_sayaç, geç_ayrışma)
+        tablo, etiket, çözülemeyen, tur = _dene(
+            gruplar, sözcükler, sütun_grubu, T, deneme_sayaç, geç_ayrışma,
+            en_çok_tur)
         puan = (çözülemeyen, etiket, T)
         if en_iyi is None or puan < en_iyi[0]:
-            en_iyi = (puan, T, tablo, etiket, çözülemeyen, deneme_sayaç,
+            en_iyi = (puan, T, tablo, etiket, çözülemeyen, tur, deneme_sayaç,
                       {id(g): g.zincir for g in gruplar})
         if çözülemeyen == 0 and etiket == 0:
             break
-    _, T, tablo, etiket, çözülemeyen, yeni_sayaç, zincirler = en_iyi
+    _, T, tablo, etiket, çözülemeyen, tur, yeni_sayaç, zincirler = en_iyi
     sayaç.update(yeni_sayaç)
     for g in gruplar:
         g.zincir = zincirler[id(g)]
-    return T, tablo, etiket, çözülemeyen
+    return T, tablo, etiket, çözülemeyen, tur
 
