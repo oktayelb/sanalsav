@@ -14,13 +14,27 @@ def alt_yazı(n):
     return "".join(_ALT_RAKAMLAR[int(c)] for c in str(n))
 
 
+_TABAN = {}
+
+
 def taban(token):
-    s = "".join(c for c in token if c not in _ALT_RAKAMLAR)
-    return s or token
+    b = _TABAN.get(token)
+    if b is None:
+        s = "".join(c for c in token if c not in _ALT_RAKAMLAR)
+        b = s or token
+        _TABAN[token] = b
+    return b
+
+
+_ÜNLÜ_MÜ = {}
 
 
 def ünlü_mü(token):
-    return taban(token) in TÜM_ÜNLÜLER
+    v = _ÜNLÜ_MÜ.get(token)
+    if v is None:
+        v = taban(token) in TÜM_ÜNLÜLER
+        _ÜNLÜ_MÜ[token] = v
+    return v
 
 
 DİZİ_AYIRICI = "+"
@@ -159,7 +173,18 @@ def silme_maliyeti(h):
     return 1 if taban(h) in ZAYIFLAR else 3
 
 
+_UZAKLIK = {}
+
+
 def uzaklık(a, b):
+    d = _UZAKLIK.get((a, b))
+    if d is None:
+        d = _uzaklık_hesapla(a, b)
+        _UZAKLIK[(a, b)] = d
+    return d
+
+
+def _uzaklık_hesapla(a, b):
     if dizi_mi(b):
         kaynak = DOĞUM_KAYNAĞI.get(b)
         if kaynak is None:

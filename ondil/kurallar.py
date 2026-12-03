@@ -64,7 +64,7 @@ def _ünsüz_öz(t):
     return TÜM_ÜNSÜZLER.get(taban(t))
 
 
-_SINIF_TANIMI = {
+_SINIF_ÖLÇÜTÜ = {
     "ön ünlü": lambda t: (v := _ünlü_öz(t)) is not None and v[1] == 0,
     "arka ünlü": lambda t: (v := _ünlü_öz(t)) is not None and v[1] == 1,
     "yuvarlak ünlü": lambda t: (v := _ünlü_öz(t)) is not None and v[2] == 1,
@@ -85,6 +85,11 @@ _SINIF_TANIMI = {
     "dişsil": lambda t: (c := _ünsüz_öz(t)) is not None and c[0] == "dişsil",
     "damaksıl": lambda t: (c := _ünsüz_öz(t)) is not None
                           and c[0] in ("öndamaksıl", "artdamaksıl", "küçükdilsil"),
+}
+
+
+_SINIF_TANIMI = {
+    sınıf: lru_cache(maxsize=None)(ölçüt) for sınıf, ölçüt in _SINIF_ÖLÇÜTÜ.items()
 }
 
 
@@ -192,10 +197,16 @@ def _bağlam_ara(kendi, diğer):
     return None
 
 
+_AYIR_ÖNBELLEK = {}
+
+
 def ayır(kendi_yerleri, diğer_yerleri, protolar):
-    kendi = [(protolar[k], i) for k, i in kendi_yerleri]
-    diğer = [(protolar[k], i) for k, i in diğer_yerleri]
-    return _bağlam_ara(kendi, diğer)
+    kendi = tuple((tuple(protolar[k]), i) for k, i in kendi_yerleri)
+    diğer = tuple((tuple(protolar[k]), i) for k, i in diğer_yerleri)
+    anahtar = (kendi, diğer, MIN_BAĞLAM_DESTEĞİ)
+    if anahtar not in _AYIR_ÖNBELLEK:
+        _AYIR_ÖNBELLEK[anahtar] = _bağlam_ara(kendi, diğer)
+    return _AYIR_ÖNBELLEK[anahtar]
 
 
 def sıralı_ayır(gruplar, protolar, varsayılan_adayı=6, hedef=None, kısmi=False):
