@@ -275,6 +275,9 @@ def _birleşebilir(k1, k2, korr_yerleri, protolar):
     çapa = _çapa_bul(korrlar, korr_yerleri)
     if çapa is None:
         return None
+    for ç in korrlar:
+        if len(set(ç)) == 1 and ç[0] != çapa:
+            return None
 
     for dal in DALLAR:
         gruplar = {}

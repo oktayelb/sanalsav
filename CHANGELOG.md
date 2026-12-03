@@ -14,6 +14,15 @@ geçmişinden geriye dönük çıkarılmıştır.
 - İsteğe bağlı Rust çekirdeği (`cekirdek/`): bağlam arama, çapa seçimi ve katman
   öğrenimi Rust'ta yapılır; derlenmemişse saf Python kullanılır. Sonuçlar birebir aynıdır.
 
+### Düzeltilenler
+- Göçüşüm hiç yakalanmıyordu: hizalayıcı yer değiştiren sesleri boşlukla diziyordu
+  (`(r,∅)(p,p)(∅,r)`). Türkçe ~ Azerbaycanca'da `yaprak~yarpaq`, `toprak~torpaq` artık
+  göçüşümle açıklanır.
+- Ön dil harfinin adı yanıltıcı olabiliyordu: tek bir uzak karşılık (`a~s`) bütün
+  `a~a` kümesini `*e` yapıyordu (`ad~ad → *ed`). Kümeye özdeş bir karşılık (`x~x`)
+  ancak harfin adı `x` ise katılır; artık `*ad`, `*balık`, `*kadın`. **Sonuçlar
+  değişir.**
+
 ### Değişenler
 - Hızlandırma (sonuçlar değişmedi): saf yardımcılar ve bağlam araması önbelleğe alınır,
   bağlam araması bit maskesiyle yapılır, zamanlamada onarımın dokunmadığı katmanlar
