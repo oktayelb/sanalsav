@@ -197,15 +197,32 @@ def _bağlam_ara(kendi, diğer):
     return None
 
 
+_SÖZCÜK_NO = {}
+_SÖZCÜKLER = []
+
+
+def _sözcük_no(w):
+    t = tuple(w)
+    no = _SÖZCÜK_NO.get(t)
+    if no is None:
+        no = len(_SÖZCÜKLER)
+        _SÖZCÜK_NO[t] = no
+        _SÖZCÜKLER.append(t)
+    return no
+
+
 _AYIR_ÖNBELLEK = {}
 
 
-def ayır(kendi_yerleri, diğer_yerleri, protolar):
-    kendi = tuple((tuple(protolar[k]), i) for k, i in kendi_yerleri)
-    diğer = tuple((tuple(protolar[k]), i) for k, i in diğer_yerleri)
+def ayır(kendi_yerleri, diğer_yerleri, sözcük_noları):
+    kendi = tuple((sözcük_noları[k], i) for k, i in kendi_yerleri)
+    diğer = tuple((sözcük_noları[k], i) for k, i in diğer_yerleri)
     anahtar = (kendi, diğer, MIN_BAĞLAM_DESTEĞİ)
     if anahtar not in _AYIR_ÖNBELLEK:
-        _AYIR_ÖNBELLEK[anahtar] = _bağlam_ara(kendi, diğer)
+        _AYIR_ÖNBELLEK[anahtar] = _bağlam_ara(
+            [(_SÖZCÜKLER[no], i) for no, i in kendi],
+            [(_SÖZCÜKLER[no], i) for no, i in diğer],
+        )
     return _AYIR_ÖNBELLEK[anahtar]
 
 
@@ -215,6 +232,8 @@ def sıralı_ayır(gruplar, protolar, varsayılan_adayı=6, hedef=None, kısmi=F
         return {}, None
     if len({hedef(a) for a, _ in gruplar}) < 2:
         return {a: ("her yerde", 0) for a, _ in gruplar}, None
+    kullanılan = {k for _, yer in gruplar for k, _ in yer}
+    sözcük_noları = {k: _sözcük_no(protolar[k]) for k in kullanılan}
     en_kötü = None
     en_iyi_kısmi = None
     for v in range(min(max(varsayılan_adayı, 1), len(gruplar))):
@@ -233,7 +252,7 @@ def sıralı_ayır(gruplar, protolar, varsayılan_adayı=6, hedef=None, kısmi=F
                 if not diğer:
                     bağlam = "her yerde"
                 else:
-                    bağlam = ayır(yer, diğer, protolar)
+                    bağlam = ayır(yer, diğer, sözcük_noları)
                 if bağlam is not None:
                     sonuç[anahtar] = (bağlam, len(sonuç))
                     kalan.pop(idx)
