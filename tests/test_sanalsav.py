@@ -1,6 +1,8 @@
 import contextlib
 import io
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,7 +11,7 @@ KÖK = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KÖK))
 
 import ana
-from ondil import insa
+from ondil import insa, kurallar
 from ondil.hizalama import hizala
 from ondil.html import html_üret
 from ondil.kurallar import bağlam_işlevi, sıralı_ayır
@@ -141,6 +143,22 @@ class KomutSatırıTesti(unittest.TestCase):
             self.assertIn("istisna                         : 0",
                           rapor.read_text(encoding="utf-8"))
             self.assertTrue(rapor.with_suffix(".html").exists())
+
+
+class ÇekirdekTesti(unittest.TestCase):
+    @unittest.skipIf(kurallar.ÇEKİRDEK is None, "Rust çekirdeği derlenmemiş")
+    def test_rust_ve_python_aynı_raporu_üretir(self):
+        with tempfile.TemporaryDirectory() as dizin:
+            raporlar = {}
+            for kip, ortam in (("rust", {}), ("python", {"SANALSAV_SAF_PYTHON": "1"})):
+                rapor = pathlib.Path(dizin) / f"{kip}.txt"
+                subprocess.run(
+                    [sys.executable, str(KÖK / "ana.py"), "türkçe", "azerbaycanca",
+                     "--rapor", str(rapor)],
+                    env={**os.environ, **ortam}, cwd=KÖK, check=True,
+                    stdout=subprocess.DEVNULL)
+                raporlar[kip] = rapor.read_text(encoding="utf-8")
+            self.assertEqual(raporlar["rust"], raporlar["python"])
 
 
 if __name__ == "__main__":

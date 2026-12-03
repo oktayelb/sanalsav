@@ -205,7 +205,35 @@ GEVŞEKLİK = 0.5
 EN_UZUN_YOL = 5
 
 
+_KORR_NO = {}
+
+
+def _korr_no(ç):
+    no = _KORR_NO.get(ç)
+    if no is None:
+        no = len(_KORR_NO)
+        _KORR_NO[ç] = no
+        satır = []
+        for p in HARFLER:
+            ds = [uzaklık(p, y) for y in ç]
+            satır.append((max(ds), sum(ds)))
+        kurallar.ÇEKİRDEK.korr_ekle(no, satır)
+    return no
+
+
+if kurallar.ÇEKİRDEK is not None:
+    kurallar.ÇEKİRDEK.çapa_harflerini_kur(
+        HARFLER, [p in _SANAL_KÜME for p in HARFLER], _SANAL_CEZA)
+
+
 def _çapa_bul(korrlar, korr_yerleri):
+    if kurallar.ÇEKİRDEK is not None:
+        sıra = kurallar.ÇEKİRDEK.çapa_bul(
+            [_korr_no(ç) for ç in korrlar],
+            [len(korr_yerleri[ç]) for ç in korrlar],
+            EN_UZUN_YOL,
+        )
+        return None if sıra is None else HARFLER[sıra]
     en_iyi, en_puan = None, None
     for p in HARFLER:
         puan = 0.0

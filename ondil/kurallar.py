@@ -1,6 +1,7 @@
+import os
 from functools import lru_cache
 
-from sesbiçim.harf import taban, ünlü_mü
+from sesbiçim.harf import BOŞ, taban, ünlü_mü
 from sesbiçim.ünlü import TÜM_ÜNLÜLER
 from sesbiçim.ünsüz import TÜM_ÜNSÜZLER
 
@@ -155,6 +156,8 @@ _SÖZCÜKLER = []
 
 
 def _sözcük_no(w):
+    if ÇEKİRDEK is not None:
+        return ÇEKİRDEK.sözcük_no(list(w), _konum_bilgileri)
     t = tuple(w)
     no = _SÖZCÜK_NO.get(t)
     if no is None:
@@ -174,17 +177,44 @@ _SAĞ_ADLARI = [ad for ad, _ in _SAĞ_KABA + _SINIF_SAĞ]
 _KONUM_BİLGİSİ = {}
 
 
+def _çekirdeği_yükle():
+    if os.environ.get("SANALSAV_SAF_PYTHON"):
+        return None
+    try:
+        from . import cekirdek
+    except ImportError:
+        return None
+    sıra = {ad: s for s, (ad, _) in enumerate(_MASKE_ATOMLARI)}
+    return cekirdek.Çekirdek(
+        [ad for ad, _ in _MASKE_ATOMLARI],
+        [sıra[ad] for ad in _SOL_ADLARI],
+        [sıra[ad] for ad in _SAĞ_ADLARI],
+        BİRLEŞTİRİCİ,
+        BOŞ,
+    )
+
+
+ÇEKİRDEK = _çekirdeği_yükle()
+
+
+def _konum_bilgisi_hesapla(w, i):
+    maske = 0
+    for ad, f in _MASKE_ATOMLARI:
+        if f(w, i):
+            maske |= _BİT[ad]
+    sol = taban(w[i - 1]) if i > 0 else None
+    sağ = taban(w[i + 1]) if i + 1 < len(w) else None
+    return (maske, sol, sağ)
+
+
+def _konum_bilgileri(w):
+    return [_konum_bilgisi_hesapla(w, i) for i in range(len(w))]
+
+
 def _konum_bilgisi(no, i):
     bilgi = _KONUM_BİLGİSİ.get((no, i))
     if bilgi is None:
-        w = _SÖZCÜKLER[no]
-        maske = 0
-        for ad, f in _MASKE_ATOMLARI:
-            if f(w, i):
-                maske |= _BİT[ad]
-        sol = taban(w[i - 1]) if i > 0 else None
-        sağ = taban(w[i + 1]) if i + 1 < len(w) else None
-        bilgi = (maske, sol, sağ)
+        bilgi = _konum_bilgisi_hesapla(_SÖZCÜKLER[no], i)
         _KONUM_BİLGİSİ[(no, i)] = bilgi
     return bilgi
 
@@ -277,6 +307,9 @@ def sıralı_ayır(gruplar, protolar, varsayılan_adayı=6, hedef=None, kısmi=F
         return {a: ("her yerde", 0) for a, _ in gruplar}, None
     kullanılan = {k for _, yer in gruplar for k, _ in yer}
     sözcük_noları = {k: _sözcük_no(protolar[k]) for k in kullanılan}
+    if ÇEKİRDEK is not None:
+        return _çekirdekte_sıralı_ayır(gruplar, sözcük_noları, varsayılan_adayı,
+                                       hedef, kısmi)
     en_kötü = None
     en_iyi_kısmi = None
     for v in range(min(max(varsayılan_adayı, 1), len(gruplar))):
@@ -316,3 +349,19 @@ def sıralı_ayır(gruplar, protolar, varsayılan_adayı=6, hedef=None, kısmi=F
         return en_iyi_kısmi[1], en_iyi_kısmi[2]
     return None, en_kötü
 
+
+def _çekirdekte_sıralı_ayır(gruplar, sözcük_noları, varsayılan_adayı, hedef, kısmi):
+    hedef_noları = {}
+    girdi = []
+    for anahtar, yer in gruplar:
+        hedef_no = hedef_noları.setdefault(hedef(anahtar), len(hedef_noları))
+        girdi.append((hedef_no, [(sözcük_noları[k], i) for k, i in yer]))
+    durum, ayrım, takılan = ÇEKİRDEK.sıralı_ayır(girdi, varsayılan_adayı, kısmi,
+                                                MIN_BAĞLAM_DESTEĞİ)
+    takılan_anahtarlar = [gruplar[g][0] for g in takılan]
+    if durum == 2:
+        return None, takılan_anahtarlar
+    sonuç = {gruplar[g][0]: (bağlam, öncelik) for g, bağlam, öncelik in ayrım}
+    if durum == 1:
+        return sonuç, takılan_anahtarlar
+    return sonuç, None

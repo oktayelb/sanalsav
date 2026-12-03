@@ -19,6 +19,17 @@ cd sanalsav
 python3 ana.py
 ```
 
+İsteğe bağlı Rust çekirdeği bağlam aramasını, çapa seçimini ve katman öğrenimini
+hızlandırır; sonuçlar saf Python ile aynıdır. Linux'ta Rust ve Python başlık
+dosyalarıyla:
+
+```sh
+cargo build --release --manifest-path cekirdek/Cargo.toml
+cp cekirdek/target/release/libcekirdek.so ondil/cekirdek.so
+```
+
+Çekirdek bulunmazsa ya da `SANALSAV_SAF_PYTHON=1` verilirse saf Python kullanılır.
+
 ## Kullanım
 
 ```sh
@@ -155,6 +166,7 @@ ondil/zamanlama.py  katman katman yasa öğrenimi ve zamanlama
 ondil/rapor.py      metin raporu
 ondil/html.py       etkileşimli HTML görünümü
 sesbiçim/           ünlü/ünsüz özellik uzayı ve doğal ses yolları
+cekirdek/           isteğe bağlı Rust çekirdeği (bağlam arama, çapa, katman öğrenimi)
 diller/             Swadesh-100 listeleri
 tests/              testler
 ```

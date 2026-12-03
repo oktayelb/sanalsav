@@ -11,6 +11,13 @@ geçmişinden geriye dönük çıkarılmıştır.
 - Deneysel `--geç-ayrışma mdl|harf`: ön dil harf çiftlerini geç ayrışmayla (ortak ön ek,
   geç ilk adım) birleştirir; istisnasız ve (mdl ölçütünde) açıklama uzunluğunu
   artırmayan birleşmeler kabul edilir. Adaylar paralel denenir.
+- İsteğe bağlı Rust çekirdeği (`cekirdek/`): bağlam arama, çapa seçimi ve katman
+  öğrenimi Rust'ta yapılır; derlenmemişse saf Python kullanılır. Sonuçlar birebir aynıdır.
+
+### Değişenler
+- Hızlandırma (sonuçlar değişmedi): saf yardımcılar ve bağlam araması önbelleğe alınır,
+  bağlam araması bit maskesiyle yapılır, zamanlamada onarımın dokunmadığı katmanlar
+  yeniden öğrenilmez.
 
 ## [2.1.0] - 2026-09-25
 

@@ -1,5 +1,6 @@
 from sesbiçim.harf import BOŞ, DOĞUM_KAYNAĞI, alt_yazı, dizi_mi, taban, yol
 
+from . import kurallar as kurallar_modülü
 from .kurallar import sıralı_ayır
 
 EN_ÇOK_TUR = 3000
@@ -16,6 +17,8 @@ def _biçimler(sıra, zincir, j):
 
 
 def katman_öğren(sözcükler, zincirler, j, serbest=frozenset()):
+    if kurallar_modülü.ÇEKİRDEK is not None:
+        return _çekirdekte_katman_öğren(sözcükler, zincirler, j, serbest)
     önceki = [[t for t, _ in _biçimler(sıra, zincirler[k], j - 1)]
               for k, sıra in enumerate(sözcükler)]
     öbek = {}
@@ -55,6 +58,13 @@ def katman_öğren(sözcükler, zincirler, j, serbest=frozenset()):
             anahtar = (X, Y, bağlam)
             kurallar[anahtar] = min(kurallar.get(anahtar, öncelik), öncelik)
     return [(x, y, b, o) for (x, y, b), o in kurallar.items()], çakışmalar
+
+
+def _çekirdekte_katman_öğren(sözcükler, zincirler, j, serbest):
+    kurallar, çakışmalar = kurallar_modülü.ÇEKİRDEK.katman_öğren(
+        sözcükler, zincirler, j, serbest,
+        kurallar_modülü.MIN_BAĞLAM_DESTEĞİ, kurallar_modülü._konum_bilgileri)
+    return kurallar, [(X, takılan, dict(yerler)) for X, takılan, yerler in çakışmalar]
 
 
 def _yollar(g):
