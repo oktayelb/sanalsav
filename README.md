@@ -127,7 +127,7 @@ yansımaları 1. katmanda ayrılamıyorsa iki yol denenir: **ortak ön ek** (yan
 birlikte değişir, sonra ayrışır) ve **geç ilk adım** (değişim sonraki bir katmanda,
 o katmanın ortamıyla olur). Birleşme yalnız istisna 0 kalırsa kabul edilir; `mdl`
 ölçütünde ayrıca açıklama uzunluğu artmamalıdır. Adaylar bütün çekirdeklerde paralel
-denenir; Türkçe ~ İngilizce'de bir çalıştırma 40-50 dakika sürer.
+denenir.
 
 | Diller | Ölçüt | Ön dil harfi | Kural | Ara etiket | Katman | MDL (bit) |
 |---|---|---|---|---|---|---|
