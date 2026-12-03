@@ -24,6 +24,12 @@ geçmişinden geriye dönük çıkarılmıştır.
   değişir.**
 
 ### Değişenler
+- Ses değişiminin yönü gözetilir: zayıflama, damaksıllaşma, gırtlaksıllaşma ve ünlü
+  kısalması doğal yön sayılır. Eşit uzunluktaki yollardan ters adımı en az olan seçilir;
+  ön dil harfi ve küme çapası seçiminde her ters adım yarım adım sayılır. Zincir
+  adımlarında ters yönün payı Almanca ~ İngilizce'de %18'den %11'e, Türkçe ~
+  İngilizce'de %21'den %19'a iner; Türkçe ~ İngilizce ön dil harfi 76'dan 70'e
+  düşer. **Sonuçlar değişir.**
 - Hızlandırma (sonuçlar değişmedi): saf yardımcılar ve bağlam araması önbelleğe alınır,
   bağlam araması bit maskesiyle yapılır, zamanlamada onarımın dokunmadığı katmanlar
   yeniden öğrenilmez.

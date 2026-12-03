@@ -123,19 +123,71 @@ _KOMŞULUK = {
 }
 
 
+_ZAYIFLAMA_SIRASI = {"patlamalı": 0, "yarıkapantılı": 1, "sızıcı": 2, "kayıcı": 3}
+
+
+def _ünsüz_adımı_yönü(a, b):
+    yer_a, biçim_a, _ = TÜM_ÜNSÜZLER[a]
+    yer_b, biçim_b, _ = TÜM_ÜNSÜZLER[b]
+    if yer_b == "gırtlaksıl" and yer_a != "gırtlaksıl":
+        return 1
+    if yer_a == "gırtlaksıl" and yer_b != "gırtlaksıl":
+        return -1
+    if yer_b == "öndamaksıl" and yer_a in ("dişsil", "artdamaksıl"):
+        return 1
+    if yer_a == "öndamaksıl" and yer_b in ("dişsil", "artdamaksıl"):
+        return -1
+    if biçim_a in _ZAYIFLAMA_SIRASI and biçim_b in _ZAYIFLAMA_SIRASI:
+        fark = _ZAYIFLAMA_SIRASI[biçim_b] - _ZAYIFLAMA_SIRASI[biçim_a]
+        if fark > 0:
+            return 1
+        if fark < 0:
+            return -1
+    return 0
+
+
+def adım_yönü(a, b):
+    if b == BOŞ:
+        return 1
+    if a == BOŞ:
+        return -1
+    if a in TÜM_ÜNSÜZLER and b in TÜM_ÜNSÜZLER:
+        return _ünsüz_adımı_yönü(a, b)
+    if a in TÜM_ÜNLÜLER and b in TÜM_ÜNLÜLER:
+        uzun_a = TÜM_ÜNLÜLER[a][3]
+        uzun_b = TÜM_ÜNLÜLER[b][3]
+        if uzun_a > uzun_b:
+            return 1
+        if uzun_a < uzun_b:
+            return -1
+    return 0
+
+
+def _ters_adım_mı(a, b):
+    return 1 if adım_yönü(a, b) < 0 else 0
+
+
 def _yolları_kur(düğümler, komşuluk):
     yollar = {}
     for kaynak in düğümler:
         önce = {kaynak: None}
+        uzak = {kaynak: 0}
+        ters = {kaynak: 0}
         kuyruk = deque([kaynak])
         while kuyruk:
             d = kuyruk.popleft()
             if d == BOŞ and d != kaynak:
                 continue
             for e in komşuluk[d]:
+                yeni_ters = ters[d] + _ters_adım_mı(d, e)
                 if e not in önce:
                     önce[e] = d
+                    uzak[e] = uzak[d] + 1
+                    ters[e] = yeni_ters
                     kuyruk.append(e)
+                elif uzak[e] == uzak[d] + 1 and yeni_ters < ters[e]:
+                    önce[e] = d
+                    ters[e] = yeni_ters
         for hedef in önce:
             yol_ = []
             x = hedef
@@ -203,6 +255,26 @@ def yol(a, b):
     return list(_YOLLAR[(a, b)])
 
 
+def ters_adım_sayısı(yol_):
+    return sum(_ters_adım_mı(x, y) for x, y in zip(yol_, yol_[1:]))
+
+
+_TERS = {}
+
+
+def ters_adım(a, b):
+    sayı = _TERS.get((a, b))
+    if sayı is None:
+        if dizi_mi(b):
+            kaynak = DOĞUM_KAYNAĞI.get(b)
+            sayı = ters_adım(a, kaynak) if kaynak is not None else 0
+        else:
+            yol_ = _YOLLAR.get((taban(a), taban(b)))
+            sayı = ters_adım_sayısı(yol_) if yol_ else 0
+        _TERS[(a, b)] = sayı
+    return sayı
+
+
 def yollar(a, b, en_çok=12):
     a, b = taban(a), taban(b)
     if a == b:
@@ -234,5 +306,6 @@ def yollar(a, b, en_çok=12):
                 geri(u, [v] + kuyruk)
 
     geri(b, [])
+    sonuçlar.sort(key=ters_adım_sayısı)
     return sonuçlar
 

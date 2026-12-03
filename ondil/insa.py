@@ -2,13 +2,18 @@ from dataclasses import dataclass, field
 
 from sesbiçim.harf import (
     BOŞ, DOĞUM_KAYNAĞI, HARFLER, SANAL_HARFLER, alt_yazı, dizi_harfleri,
-    dizi_mi, dizi_yap, taban, uzaklık, yol, yollar, ünlü_mü,
+    dizi_mi, dizi_yap, taban, ters_adım, uzaklık, yol, yollar, ünlü_mü,
     özellik_uzaklığı,
 )
 from sesbiçim.ünsüz import ÜNSÜZLER
 
 _SANAL_CEZA = 0.05
 _SANAL_KÜME = set(SANAL_HARFLER)
+TERS_ADIM_AĞIRLIĞI = 0.5
+
+
+def _yönlü_maliyet(p, y):
+    return uzaklık(p, y) + TERS_ADIM_AĞIRLIĞI * ters_adım(p, y)
 
 from .hizalama import hizala
 from . import kurallar, zamanlama
@@ -189,7 +194,7 @@ def _aday_seç(çift):
         uzak = sum(1 for d in ds if d >= 99)
         sonlu = [d for d in ds if d < 99]
         ençok = max(sonlu) if sonlu else 0
-        toplam = sum(sonlu)
+        toplam = sum(_yönlü_maliyet(p, y) for y, d in zip(çift, ds) if d < 99)
         if p in çift:
             toplam -= 0.25
         if p in ÜNSÜZLER and ÜNSÜZLER[p][2]:
@@ -235,7 +240,8 @@ def _korr_no(ç):
         satır = []
         for p in HARFLER:
             ds = [uzaklık(p, y) for y in ç]
-            satır.append((max(ds), sum(ds)))
+            yönlü = sum(_yönlü_maliyet(p, y) for y in ç)
+            satır.append((max(ds), round(yönlü / TERS_ADIM_AĞIRLIĞI)))
         kurallar.ÇEKİRDEK.korr_ekle(no, satır)
     return no
 
@@ -262,7 +268,8 @@ def _çapa_bul(korrlar, korr_yerleri):
             if max(ds) > EN_UZUN_YOL:
                 uygun = False
                 break
-            puan += len(korr_yerleri[ç]) * sum(ds)
+            yönlü = sum(_yönlü_maliyet(p, y) for y in ç)
+            puan += len(korr_yerleri[ç]) * round(yönlü / TERS_ADIM_AĞIRLIĞI)
         if p in _SANAL_KÜME:
             puan += _SANAL_CEZA
         if uygun and (en_puan is None or (puan, p) < (en_puan, en_iyi)):

@@ -80,6 +80,10 @@ işlediğiyle bütün yolu açılır. Adrese `#d=1&j=3` eklenirse 2. dilin 3. ka
    özelliği bir basamak değişen harfler komşudur; `k -> f` gibi sıçramalar en kısa doğal
    yola bölünür (`k > g > ğ > v > f`). Yazıda olmayan söylenebilir sesler sanal harf
    olarak kendiliğinden üretilir.
+   Ses değişiminin doğal bir yönü vardır: zayıflama (patlamalı > sızıcı > kayıcı > ∅),
+   damaksıllaşma (`k > ç`), gırtlaksıllaşma (`s > h`) ve ünlü kısalması. Eşit uzunluktaki
+   yollardan ters adımı en az olan seçilir; ön dil harfi seçilirken her ters adım yarım
+   adım sayılır.
 2. **Hizalama** (`ondil/hizalama.py`): Aynı anlamdaki sözcükler sesbiçimsel ağırlıklı
    Needleman-Wunsch ile hizalanır. Boşluk cezası, akrabasız sözcüklerin yan yana
    yapıştırılmasını önler. Göçüşüm (`ab ~ ba`) ve uzun ünlü doğumu (`aː > ay`) ayrıca
@@ -112,12 +116,12 @@ Daha küçük MDL daha tutumlu bir açıklamadır. `--tarama` harf, düzenlilik 
 
 ```
   eşik   harf   kural  tek tanık  istisna  düzenlilik   MDL (bit)
-     1     39     185        113        0  %    100.0        6408
-     2     38     177        100        5  %     97.5        6371
-     3     30     163         92       20  %     90.0        6297
-     4     29     161         92       22  %     89.0        6266
-     5     28     164         92       25  %     87.5        6382
-     8     19     144         79      101  %     49.5        7235
+     1     39     173        106        0  %    100.0        6338
+     2     37     167         95        4  %     98.0        6258
+     3     31     162         98       13  %     93.5        6241
+     4     30     160         98       15  %     92.5        6235
+     5     30     160         98       15  %     92.5        6235
+     8     21     134         78       95  %     52.5        7036
 ```
 
 ## Geç ayrışmalı birleştirme (deneysel)
@@ -131,12 +135,12 @@ denenir.
 
 | Diller | Ölçüt | Ön dil harfi | Kural | Ara etiket | Katman | MDL (bit) |
 |---|---|---|---|---|---|---|
-| Türkçe ~ Azerbaycanca | yok | 39 | 185 | 9 | 5 + 5 | 6408 |
-| | `mdl` | 35 | 182 | 10 | 5 + 5 | 6277 |
-| | `harf` | 32 | 198 | 11 | 5 + 6 | 7085 |
-| Türkçe ~ İngilizce | yok | 70 | 442 | 39 | 4 + 6 | 15190 |
-| | `mdl` | 70 | 442 | 39 | 4 + 6 | 15190 |
-| | `harf` | 56 | 467 | 58 | 4 + 7 | 16444 |
+| Türkçe ~ Azerbaycanca | yok | 39 | 173 | 10 | 4 + 7 | 6338 |
+| | `mdl` | 37 | 171 | 10 | 4 + 7 | 6262 |
+| | `harf` | 32 | 176 | 9 | 4 + 7 | 6548 |
+| Türkçe ~ İngilizce | yok | 70 | 451 | 54 | 5 + 5 | 15048 |
+| | `mdl` | 65 | 449 | 61 | 5 + 5 | 14818 |
+| | `harf` | 59 | 451 | 59 | 5 + 5 | 14936 |
 
 ## Örnek sonuçlar
 
@@ -144,15 +148,16 @@ Swadesh-100, varsayılan ayarlar, istisna 0 (düzenlilik %100):
 
 | Diller | Ön dil harfi | Ara etiket | Katman | Kural / katman | MDL (bit) |
 |---|---|---|---|---|---|
-| Türkçe ~ İngilizce | 70 | 39 | 4 + 6 | 44,2 | 15190 |
-| Türkçe ~ Azerbaycanca | 39 | 9 | 5 + 5 | 18,5 | 6408 |
+| Türkçe ~ İngilizce | 70 | 54 | 5 + 5 | 45,1 | 15048 |
+| Türkçe ~ Azerbaycanca | 39 | 10 | 4 + 7 | 15,7 | 6338 |
 
 Örnek türetimler (Türkçe ~ İngilizce):
 
 ```
-ben ~ i      *ue₃l     > wen > ben                 *ue₃l     > i
-sen ~ you    *ta₅u₃l   > sen                       *ta₅u₃l   > ɟ̥ou > şou > jou > you
-köpek ~ dog  *d₂öpi₂k₂ > ɟöpek > ɟ̥öpek > köpek     *d₂öpi₂k₂ > domg > dog
+ben ~ i      *b₂wn₃    > bu₅n > bı₃n > bʌ₂n > ben              *b₂wn₃    > wu₆ > u₆ > ı₇ > i
+sen ~ you    *lo₃u₄n₃  > zʌn > sen                             *lo₃u₄n₃  > ʎou > you
+köpek ~ dog  *u₃övi₂k₂ > ı₂öfek > ı₂öɸek > ğ₂öpek > x₂öpek > köpek
+                                                               *u₃övi₂k₂ > w₃oğg > w₃og > b₅og > ψ̬₂og > dog
 ```
 
 ## Proje yapısı
