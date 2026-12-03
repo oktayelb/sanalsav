@@ -2,7 +2,7 @@ import multiprocessing
 import os
 from types import SimpleNamespace
 
-from sesbiçim.harf import taban, uzaklık
+from sesbiçim.harf import alt_yazı, taban, uzaklık
 
 from . import insa
 from .rapor import açıklama_uzunluğu
@@ -45,20 +45,41 @@ def _adaylar(atama, korr_yerleri):
     return adaylar
 
 
-def _birleşik(atama, çiftler):
-    ad = {}
-    for Y, H in çiftler:
-        ad[Y] = H
-    def kök(t):
-        while t in ad:
-            t = ad[t]
-        return t
-    return {ç: kök(t) for ç, t in atama.items()}
+def _yeni_ad(Y, H, korrlar, korr_yerleri, kullanılan):
+    özdeşler = {ç[0] for ç in korrlar if len(set(ç)) == 1}
+    if len(özdeşler) > 1:
+        return H
+    if özdeşler:
+        çapa = özdeşler.pop()
+        refleksler = {r for ç in korrlar for r in ç}
+        if any(uzaklık(çapa, r) > insa.EN_UZUN_YOL for r in refleksler):
+            return H
+    else:
+        çapa = insa._çapa_bul(sorted(korrlar), korr_yerleri)
+    if çapa is None or çapa == taban(H):
+        return H
+    if çapa == taban(Y):
+        return Y
+    if çapa not in kullanılan:
+        return çapa
+    n = 2
+    while çapa + alt_yazı(n) in kullanılan:
+        n += 1
+    return çapa + alt_yazı(n)
+
+
+def _birleşik(atama, Y, H, korr_yerleri):
+    korrlar = [ç for ç, t in atama.items() if t in (Y, H)]
+    kullanılan = set(atama.values()) - {Y, H}
+    ad = _yeni_ad(Y, H, korrlar, korr_yerleri, kullanılan)
+    yeni = {ç: (ad if t in (Y, H) else t) for ç, t in atama.items()}
+    return yeni, ad
 
 
 def _dene(çift):
     o = _ORTAK
-    aday = _birleşik(o["atama"], [çift])
+    Y, H = çift
+    aday, _ = _birleşik(o["atama"], Y, H, o["korr_yerleri"])
     sonuç = insa._tamamla(aday, o["düzensiz"], o["korr_yerleri"], o["hizalamalar"],
                           o["metatezler"], o["çiftler"], o["en_az_katman"],
                           katmanlar=o["katmanlar"], geç_ayrışma=True,
@@ -129,17 +150,18 @@ def birleştir(atama, düzensiz, korr_yerleri, hizalamalar, metatezler, çiftler
         for _, (Y, H) in uygun:
             if Y not in set(geçerli_atama.values()) or H not in set(geçerli_atama.values()):
                 continue
-            aday = _birleşik(geçerli_atama, [(Y, H)])
+            aday, ad = _birleşik(geçerli_atama, Y, H, korr_yerleri)
             sonuç, m = doğrula(aday)
             if sonuç is None or (ölçüt == "mdl" and m > geçerli_mdl):
                 continue
             geçerli_atama, geçerli_sonuç, geçerli_mdl = aday, sonuç, m
-            kabul_edilen.append(f"{Y}→{H}")
+            kabul_edilen.append((Y, H, ad))
         if not kabul_edilen:
             break
-        etkilenen = {t for k in kabul_edilen for t in k.split("→")}
+        etkilenen = {t for üçlü in kabul_edilen for t in üçlü}
         başarısız = {ç for ç in başarısız if not (set(ç) & etkilenen)}
-        günlük(f"  kabul: {', '.join(kabul_edilen)} -> "
+        metinler = [f"{Y}+{H}→{ad}" for Y, H, ad in kabul_edilen]
+        günlük(f"  kabul: {', '.join(metinler)} -> "
                f"{_harf_sayısı(geçerli_atama)} harf, MDL {geçerli_mdl:.0f}")
     if geçerli_sonuç is taban_sonuç:
         return geçerli_atama, taban_sonuç

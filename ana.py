@@ -55,10 +55,11 @@ def main(argv=None):
                    help="bir Ön Dil harfinin herhangi bir yansımasına en çok kaç "
                         "doğal ses adımı olabilir (büyüdükçe harf azalabilir, "
                         "katman artar)")
-    p.add_argument("--geç-ayrışma", choices=("mdl", "harf"), default=None,
-                   help="ön dil harflerini geç ayrışmayla birleştirmeyi dene: "
-                        "mdl = açıklama uzunluğu artmıyorsa kabul et, "
-                        "harf = istisnasız her birleşmeyi kabul et (yavaş)")
+    p.add_argument("--geç-ayrışma", choices=("mdl", "harf", "yok"), default="mdl",
+                   help="ön dil harflerini geç ayrışmayla birleştir: "
+                        "mdl = açıklama uzunluğu artmıyorsa kabul et (varsayılan), "
+                        "harf = istisnasız her birleşmeyi kabul et, "
+                        "yok = birleştirme")
     p.add_argument("--html", default=None,
                    help="etkileşimli HTML görünümü (boşsa rapor adından türetilir)")
     p.add_argument("--en-az-katman", type=int, default=0,
@@ -136,7 +137,7 @@ def main(argv=None):
 
     seri = seri_oluştur(çiftler, adlar, args.en_az_katman,
                         args.türetim_eşiği, ön_dil_incelt=args.ön_dil_incelt,
-                        geç_ayrışma=args.geç_ayrışma,
+                        geç_ayrışma=None if args.geç_ayrışma == "yok" else args.geç_ayrışma,
                         günlük=lambda m: print(m, file=sys.stderr, flush=True))
     metin = rapor_üret(seri)
     html_yolu = args.html or str(pathlib.Path(args.rapor).with_suffix(".html"))

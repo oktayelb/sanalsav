@@ -53,7 +53,7 @@ Dil adları `diller/<ad>.txt` dosyalarına çözülür (27 dil hazırdır, bkz.
 | `--tarama` | | harf ~ düzenlilik ödünleşim tablosunu yazdır |
 | `--en-az-katman N` | 0 | dal başına en az katman |
 | `--ön-dil-incelt` | | türetilmiş harfleri tabanına katmayı dene (yavaş) |
-| `--geç-ayrışma mdl\|harf` | | ön dil harflerini geç ayrışmayla birleştir (deneysel) |
+| `--geç-ayrışma mdl\|harf\|yok` | `mdl` | ön dil harflerini geç ayrışmayla birleştirme ölçütü |
 
 ## Çıktı
 
@@ -115,7 +115,7 @@ gereken bit:
 - **istisna**: kurallarla türetilemeyen her sözcük açıkça yazılır, uzunluk × log₂(A)
 
 Daha küçük MDL daha tutumlu bir açıklamadır. `--tarama` harf, düzenlilik ve MDL
-ödünleşimini birlikte gösterir (Türkçe ~ Azerbaycanca):
+ödünleşimini geç ayrışmasız gösterir (Türkçe ~ Azerbaycanca):
 
 ```
   eşik   harf   kural  tek tanık  istisna  düzenlilik   MDL (bit)
@@ -127,13 +127,25 @@ Daha küçük MDL daha tutumlu bir açıklamadır. `--tarama` harf, düzenlilik 
      8     21     132         76       95  %     52.5        6943
 ```
 
-## Geç ayrışmalı birleştirme (deneysel)
+## Geç ayrışmalı birleştirme
 
-`--geç-ayrışma` yakın ön dil harf çiftlerini birleştirmeyi dener. Birleşik harfin
+Ön dil kurulduktan sonra özellikçe bir adım uzak ön dil harf çiftleri tek harfte
+birleştirilmeye çalışılır. Birleşik harfin
 yansımaları 1. katmanda ayrılamıyorsa iki yol denenir: **ortak ön ek** (yansımalar önce
 birlikte değişir, sonra ayrışır) ve **geç ilk adım** (değişim sonraki bir katmanda,
-o katmanın ortamıyla olur). Birleşme yalnız istisna 0 kalırsa kabul edilir; `mdl`
-ölçütünde ayrıca açıklama uzunluğu artmamalıdır. Adaylar bütün çekirdeklerde paralel
+o katmanın ortamıyla olur). Birleşik harfin adı bütün karşılıklarından yeniden
+seçilir; bir özdeş karşılık (`ü~ü`) varsa harf onun adını alır. Birleşme yalnız istisna
+0 kalırsa kabul edilir. Üç ölçüt vardır:
+
+- **`mdl`** (varsayılan): açıklama uzunluğu artmayan birleşmeler kabul edilir.
+- **`harf`**: istisnasız her birleşme kabul edilir; harf en aza iner, bilgi kurallara
+  ve ara etiketlere kayar. Bir dil çiftinin en az kaç harfle bağlanabildiğini görmek
+  için kullanılır.
+- **`yok`**: birleştirme yapılmaz; en hızlısıdır.
+
+`mdl` akrabasız çiftlerde harfi akraba çiftlerden daha çok düşürür (Türkçe ~ Fince
+66 → 58, Türkçe ~ Azerbaycanca 39 → 38); akrabalık karşılaştırmalarında `yok` da
+denenmelidir. Adaylar bütün çekirdeklerde paralel
 denenir. Bir aday, ancak temel serinin her dalda gerektirdiği onarım turunun iki
 katından fazlasını isterse ya da bir dalda çözülemeyen çakışma kalırsa erken elenir;
 kabul edilen her birleşme sınırsız yeniden doğrulanır. Akrabasız çiftlerde 10-35 sn
@@ -141,12 +153,15 @@ sürer.
 
 | Diller | Ölçüt | Ön dil harfi | Kural | Ara etiket | Katman | MDL (bit) |
 |---|---|---|---|---|---|---|
-| Türkçe ~ Azerbaycanca | yok | 39 | 170 | 10 | 4 + 7 | 6312 |
-| | `mdl` | 35 | 172 | 10 | 4 + 7 | 6230 |
-| | `harf` | 33 | 173 | 10 | 4 + 7 | 6264 |
-| Türkçe ~ İngilizce | yok | 72 | 382 | 42 | 5 + 6 | 14015 |
-| | `mdl` | 66 | 381 | 52 | 5 + 6 | 13278 |
-| | `harf` | 59 | 398 | 52 | 5 + 6 | 13707 |
+| Türkçe ~ Azerbaycanca | `yok` | 39 | 170 | 10 | 4 + 7 | 6312 |
+| | `mdl` | 38 | 171 | 10 | 4 + 7 | 6280 |
+| | `harf` | 33 | 176 | 11 | 4 + 7 | 6487 |
+| Türkçe ~ İngilizce | `yok` | 72 | 382 | 42 | 5 + 6 | 14015 |
+| | `mdl` | 66 | 388 | 41 | 5 + 6 | 13572 |
+| | `harf` | 59 | 397 | 46 | 5 + 6 | 14064 |
+| Türkçe ~ Fince | `yok` | 66 | 370 | 33 | 5 + 6 | 13834 |
+| | `mdl` | 58 | 377 | 38 | 5 + 6 | 13526 |
+| | `harf` | 55 | 386 | 42 | 5 + 6 | 13668 |
 
 ## Örnek sonuçlar
 
@@ -154,15 +169,16 @@ Swadesh-100, varsayılan ayarlar, istisna 0 (düzenlilik %100):
 
 | Diller | Ön dil harfi | Ara etiket | Katman | Kural / katman | MDL (bit) |
 |---|---|---|---|---|---|
-| Türkçe ~ İngilizce | 72 | 42 | 5 + 6 | 34,7 | 14015 |
-| Türkçe ~ Azerbaycanca | 39 | 10 | 4 + 7 | 15,5 | 6312 |
+| Türkçe ~ İngilizce | 66 | 41 | 5 + 6 | 35,3 | 13572 |
+| Türkçe ~ Azerbaycanca | 38 | 10 | 4 + 7 | 15,5 | 6280 |
 
 Örnek türetimler (Türkçe ~ İngilizce):
 
 ```
-ben ~ i      *b₂in₃   > ben                                *b₂in₃   > ʙi > i
-sen ~ you    *lʌu₃n₃  > zen > sen                          *lʌu₃n₃  > ɹou > you
-köpek ~ dog  *iöʔe₄k  > y₅öpek > ğ₄öpek > x₂öpek > köpek   *iöʔe₄k  > yog > δ̬og > ɟog > dog
+ben ~ i      *b₂in₃   > ben                                        *b₂in₃   > ʙi > i
+sen ~ you    *lʌu₃n₃  > zen > sen                                  *lʌu₃n₃  > ɹou > you
+köpek ~ dog  *iöhe₄k  > y₄e₅ʔek > y₄e₅pek > ğ₃e₅pek > x₂öpek > köpek
+                                                                   *iöhe₄k  > yog > δ̬og > ɟog > dog
 ```
 
 ## Proje yapısı

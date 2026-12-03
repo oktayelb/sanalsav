@@ -8,13 +8,19 @@ geçmişinden geriye dönük çıkarılmıştır.
 ## [Yayımlanmamış]
 
 ### Eklenenler
-- Deneysel `--geç-ayrışma mdl|harf`: ön dil harf çiftlerini geç ayrışmayla (ortak ön ek,
+- `--geç-ayrışma mdl|harf|yok`: ön dil harf çiftlerini geç ayrışmayla (ortak ön ek,
   geç ilk adım) birleştirir; istisnasız ve (mdl ölçütünde) açıklama uzunluğunu
-  artırmayan birleşmeler kabul edilir. Adaylar paralel denenir.
+  artırmayan birleşmeler kabul edilir. Adaylar paralel denenir. Varsayılan `mdl`;
+  `harf` istisnasız her birleşmeyi kabul eder, `yok` birleştirmez.
 - İsteğe bağlı Rust çekirdeği (`cekirdek/`): bağlam arama, çapa seçimi ve katman
   öğrenimi Rust'ta yapılır; derlenmemişse saf Python kullanılır. Sonuçlar birebir aynıdır.
 
 ### Düzeltilenler
+- Geç ayrışmada birleşen harf, katıldığı harfin adını alıyordu (`tüy ~ tük → *ti₂y`).
+  Ad artık birleşik kümenin karşılıklarından seçilir; özdeş karşılık varsa onun adı
+  (`*tüy`, `*bğyük`). Yalnız yanıltıcı adla kârlı görünen birleşmeler artık reddedilir:
+  `mdl` ile Türkçe ~ Azerbaycanca 35 yerine 38, Türkçe ~ İngilizce 66 harf.
+  **Sonuçlar değişir.**
 - Göçüşüm hiç yakalanmıyordu: hizalayıcı yer değiştiren sesleri boşlukla diziyordu
   (`(r,∅)(p,p)(∅,r)`). Türkçe ~ Azerbaycanca'da `yaprak~yarpaq`, `toprak~torpaq` artık
   göçüşümle açıklanır.
