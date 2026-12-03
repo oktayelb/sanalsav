@@ -24,6 +24,15 @@ geçmişinden geriye dönük çıkarılmıştır.
   değişir.**
 
 ### Değişenler
+- Yineli hizalama: listede en az iki kez görülen harf karşılıkları sonraki turda
+  ucuzlar ve hizalama sonuç değişmeyene dek (en çok 4 tur) yinelenir.
+- Paylaşılan adımlı yol seçimi: eşit uzunluktaki doğal yollardan başka zincirlerle en
+  çok adım paylaşan seçilir.
+- Çok kaynaklı yasalar: aynı katmanda aynı hedef, ortam ve sırayı paylaşan yasalar tek
+  yasa yazılır (`*b₂, b₃ -> b`); kural sayısı ve MDL buna göre hesaplanır.
+- Bu üçüyle 9 dil çiftinde kural 2233'ten 2012'ye, MDL 79714'ten 76226 bit'e iner;
+  istisna her çiftte 0 kalır. Türkçe ~ İngilizce: 72 harf, 382 kural, 14015 bit.
+  **Sonuçlar değişir.**
 - Ses değişiminin yönü gözetilir: zayıflama, damaksıllaşma, gırtlaksıllaşma ve ünlü
   kısalması doğal yön sayılır. Eşit uzunluktaki yollardan ters adımı en az olan seçilir;
   ön dil harfi ve küme çapası seçiminde her ters adım yarım adım sayılır. Zincir

@@ -1,6 +1,27 @@
-from sesbiçim.harf import BOŞ, silme_maliyeti, özellik_uzaklığı as uzaklık
+import math
+
+from sesbiçim.harf import BOŞ, silme_maliyeti, özellik_uzaklığı
 
 BOŞLUK_CEZASI = 1.0
+SIKLIK_AĞIRLIĞI = 0.5
+KARŞILIK_SIKLIĞI = {}
+
+
+def uzaklık(a, b):
+    temel = özellik_uzaklığı(a, b)
+    sıklık = KARŞILIK_SIKLIĞI.get((a, b), 0)
+    if sıklık < 2:
+        return temel
+    return max(0.0, temel - SIKLIK_AĞIRLIĞI * math.log2(sıklık))
+
+
+def karşılık_sıklıkları(hizalamalar):
+    sıklık = {}
+    for sütunlar in hizalamalar:
+        for a, b in sütunlar:
+            if a != BOŞ and b != BOŞ:
+                sıklık[(a, b)] = sıklık.get((a, b), 0) + 1
+    return sıklık
 
 
 def _silme(h):

@@ -86,8 +86,9 @@ işlediğiyle bütün yolu açılır. Adrese `#d=1&j=3` eklenirse 2. dilin 3. ka
    adım sayılır.
 2. **Hizalama** (`ondil/hizalama.py`): Aynı anlamdaki sözcükler sesbiçimsel ağırlıklı
    Needleman-Wunsch ile hizalanır. Boşluk cezası, akrabasız sözcüklerin yan yana
-   yapıştırılmasını önler. Göçüşüm (`ab ~ ba`) ve uzun ünlü doğumu (`aː > ay`) ayrıca
-   yakalanır.
+   yapıştırılmasını önler. Hizalama yinelenir: listede en az iki kez görülen bir harf
+   karşılığı sonraki turda ucuzlar, böylece aynı karşılık her sözcükte aynı biçimde
+   hizalanır. Göçüşüm (`ab ~ ba`) ve uzun ünlü doğumu (`aː > ay`) ayrıca yakalanır.
 3. **Ön dil harfleri** (`ondil/insa.py`): Ön dil sözcüğü, hizalamanın sütun başına bir
    sesidir. Her harf karşılığı (ör. Türkçe `b` ~ İngilizce `w`) tek bir ön dil harfine
    bağlanır. Aynı harf bir dilde farklı seslere gidiyorsa ayrım önce **doğal ortamlarla**
@@ -95,8 +96,10 @@ işlediğiyle bütün yolu açılır. Adrese `#d=1&j=3` eklenirse 2. dilin 3. ka
    sırasıyla** yapılır; olmazsa yeni harf türetilir (`b₂`).
 4. **Katmanlar** (`ondil/zamanlama.py`): Her katmanın yasaları o katmanın gerçek
    biçimlerinden öğrenilir. İki ses zinciri çakışırsa önce gecikme (besleme karşıtı
-   sıra), sonra başka bir doğal yol, en son ara harf etiketi (`g₃`) denenir. Dillerin
-   ön dile uzaklığı eşit olmak zorunda değildir.
+   sıra), sonra başka bir doğal yol, en son ara harf etiketi (`g₃`) denenir. Eşit
+   uzunluktaki doğal yollardan başka zincirlerle en çok adım paylaşan seçilir. Aynı
+   katmanda aynı hedef ve ortamı paylaşan yasalar tek yasa yazılır (`*b₂, b₃ -> b`).
+   Dillerin ön dile uzaklığı eşit olmak zorunda değildir.
 5. **Doğrulama**: Yasalar ön biçime körce (köken bilgisi olmadan) uygulanır; her sözcüğün
    her dilde hedef sözcüğü birebir üretmesi denetlenir.
 
@@ -107,7 +110,7 @@ ya da sözcüklere kayar. Bu yüzden seri tek bir sayıyla da ölçülür, seriy
 gereken bit:
 
 - **sözlük**: ön dil sözcüklerinin toplam uzunluğu × log₂(ön dil harf sayısı)
-- **kural**: her kural için kaynak ve hedef harf 2·log₂(A), katmanı log₂(L), ortamının
+- **kural**: her kural için her kaynak ve hedef harf log₂(A), katmanı log₂(L), ortamının
   her öğesi log₂(olası öğe sayısı) (A: serideki harf evreni + ∅, L: dalın katman sayısı)
 - **istisna**: kurallarla türetilemeyen her sözcük açıkça yazılır, uzunluk × log₂(A)
 
@@ -116,12 +119,12 @@ Daha küçük MDL daha tutumlu bir açıklamadır. `--tarama` harf, düzenlilik 
 
 ```
   eşik   harf   kural  tek tanık  istisna  düzenlilik   MDL (bit)
-     1     39     173        106        0  %    100.0        6338
-     2     37     167         95        4  %     98.0        6258
-     3     31     162         98       13  %     93.5        6241
-     4     30     160         98       15  %     92.5        6235
-     5     30     160         98       15  %     92.5        6235
-     8     21     134         78       95  %     52.5        7036
+     1     39     170        106        0  %    100.0        6312
+     2     37     165         93        4  %     98.0        6231
+     3     31     162         97       13  %     93.5        6258
+     4     30     160         97       15  %     92.5        6252
+     5     30     160         97       15  %     92.5        6252
+     8     21     132         76       95  %     52.5        6943
 ```
 
 ## Geç ayrışmalı birleştirme (deneysel)
@@ -135,12 +138,12 @@ denenir.
 
 | Diller | Ölçüt | Ön dil harfi | Kural | Ara etiket | Katman | MDL (bit) |
 |---|---|---|---|---|---|---|
-| Türkçe ~ Azerbaycanca | yok | 39 | 173 | 10 | 4 + 7 | 6338 |
-| | `mdl` | 37 | 171 | 10 | 4 + 7 | 6262 |
-| | `harf` | 32 | 176 | 9 | 4 + 7 | 6548 |
-| Türkçe ~ İngilizce | yok | 70 | 451 | 54 | 5 + 5 | 15048 |
-| | `mdl` | 65 | 449 | 61 | 5 + 5 | 14818 |
-| | `harf` | 59 | 451 | 59 | 5 + 5 | 14936 |
+| Türkçe ~ Azerbaycanca | yok | 39 | 170 | 10 | 4 + 7 | 6312 |
+| | `mdl` | 35 | 172 | 10 | 4 + 7 | 6230 |
+| | `harf` | 33 | 173 | 10 | 4 + 7 | 6264 |
+| Türkçe ~ İngilizce | yok | 72 | 382 | 42 | 5 + 6 | 14015 |
+| | `mdl` | 66 | 381 | 52 | 5 + 6 | 13278 |
+| | `harf` | 59 | 398 | 52 | 5 + 6 | 13707 |
 
 ## Örnek sonuçlar
 
@@ -148,16 +151,15 @@ Swadesh-100, varsayılan ayarlar, istisna 0 (düzenlilik %100):
 
 | Diller | Ön dil harfi | Ara etiket | Katman | Kural / katman | MDL (bit) |
 |---|---|---|---|---|---|
-| Türkçe ~ İngilizce | 70 | 54 | 5 + 5 | 45,1 | 15048 |
-| Türkçe ~ Azerbaycanca | 39 | 10 | 4 + 7 | 15,7 | 6338 |
+| Türkçe ~ İngilizce | 72 | 42 | 5 + 6 | 34,7 | 14015 |
+| Türkçe ~ Azerbaycanca | 39 | 10 | 4 + 7 | 15,5 | 6312 |
 
 Örnek türetimler (Türkçe ~ İngilizce):
 
 ```
-ben ~ i      *b₂wn₃    > bu₅n > bı₃n > bʌ₂n > ben              *b₂wn₃    > wu₆ > u₆ > ı₇ > i
-sen ~ you    *lo₃u₄n₃  > zʌn > sen                             *lo₃u₄n₃  > ʎou > you
-köpek ~ dog  *u₃övi₂k₂ > ı₂öfek > ı₂öɸek > ğ₂öpek > x₂öpek > köpek
-                                                               *u₃övi₂k₂ > w₃oğg > w₃og > b₅og > ψ̬₂og > dog
+ben ~ i      *b₂in₃   > ben                                *b₂in₃   > ʙi > i
+sen ~ you    *lʌu₃n₃  > zen > sen                          *lʌu₃n₃  > ɹou > you
+köpek ~ dog  *iöʔe₄k  > y₅öpek > ğ₄öpek > x₂öpek > köpek   *iöʔe₄k  > yog > δ̬og > ɟog > dog
 ```
 
 ## Proje yapısı

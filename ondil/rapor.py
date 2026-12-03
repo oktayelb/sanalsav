@@ -6,6 +6,20 @@ from .insa import GÖÇÜŞÜM, _kural_seç
 from .kurallar import BİRLEŞTİRİCİ, _KABALAR, _SINIFLAR
 
 _SANAL = set(SANAL_HARFLER)
+ÇOK_KAYNAKLI = True
+
+
+def kural_anahtarı(k):
+    if ÇOK_KAYNAKLI and k.hedef != k.kaynak and k.bağlam != GÖÇÜŞÜM:
+        return (k.hedef, k.bağlam, k.öncelik)
+    return (k.kaynak, k.hedef, k.bağlam, k.öncelik)
+
+
+def kural_öbekleri(kurallar):
+    öbekler = {}
+    for k in kurallar:
+        öbekler.setdefault(kural_anahtarı(k), []).append(k)
+    return list(öbekler.values())
 
 
 def _biçim_yaz(tokenler):
@@ -31,7 +45,7 @@ def katman_adı(dal_adı, j, son_katman):
     return f"Ön {dal_adı} {j}"
 
 
-def kural_metni(k):
+def kural_metni(k, kaynaklar=None):
     if k.bağlam == GÖÇÜŞÜM:
         x, y = dizi_harfleri(k.kaynak)
         return f"*{x}{y} -> {y}{x}  (göçüşüm)"
@@ -43,7 +57,14 @@ def kural_metni(k):
         hedef = k.hedef
         not_ = "  (korunur)" if k.hedef == k.kaynak else ""
     bağlam = "" if k.bağlam == "her yerde" else f"  / {k.bağlam}"
-    return f"*{k.kaynak} -> {hedef}{bağlam}{not_}"
+    kaynak = ", ".join(kaynaklar) if kaynaklar else k.kaynak
+    return f"*{kaynak} -> {hedef}{bağlam}{not_}"
+
+
+def öbek_metni(öbek):
+    if len(öbek) == 1:
+        return kural_metni(öbek[0])
+    return kural_metni(öbek[0], [k.kaynak for k in öbek])
 
 
 def _etiketli(t):
@@ -77,8 +98,9 @@ def açıklama_uzunluğu(seri, evren):
     for d in range(len(seri.dal_adları)):
         L = max(2, seri.katman[d])
         for ks in seri.tablolar[d].values():
-            for k in ks:
-                kural += 2 * math.log2(A) + math.log2(L)
+            for öbek in kural_öbekleri(ks):
+                k = öbek[0]
+                kural += (len(öbek) + 1) * math.log2(A) + math.log2(L)
                 if k.bağlam not in ("her yerde", GÖÇÜŞÜM):
                     kural += len(k.bağlam.split(BİRLEŞTİRİCİ)) * math.log2(atom_sayısı)
     istisna = sum(len(beklenen) for _, _, beklenen, _ in seri.istisnalar) * math.log2(A)
@@ -102,14 +124,16 @@ def istatistik(seri):
             if 0 < j < L:
                 etiketler |= {t for t in harfler if _etiketli(t)} - proto_küme
             kurallar = seri.tablolar[d].get(j, []) if j else []
-            değişim = [k for k in kurallar if k.hedef != k.kaynak]
+            değişim = [öbek[0] for öbek in kural_öbekleri(
+                [k for k in kurallar if k.hedef != k.kaynak])]
+            korunma = [k for k in kurallar if k.hedef == k.kaynak]
             katmanlar.append({
                 "j": j,
                 "harf": sorted(harfler),
                 "doğan": sorted(harfler - önceki) if j else [],
                 "yiten": sorted(önceki - harfler) if j else [],
                 "kural": len(değişim),
-                "korunma": len(kurallar) - len(değişim),
+                "korunma": len(korunma),
                 "bağlamlı": sum(1 for k in değişim if k.bağlam != "her yerde"),
             })
             önceki = harfler
@@ -135,8 +159,11 @@ def istatistik(seri):
                 tüm_harf |= set(b)
     toplam_kural = sum(x["kural"] for x in dallar)
     kullanım = kural_kullanımı(seri)
-    tek_tanıklı = sum(1 for d in range(B) for ks in seri.tablolar[d].values()
-                      for k in ks if k.hedef != k.kaynak and kullanım.get(id(k)) == 1)
+    tek_tanıklı = sum(
+        1 for d in range(B) for ks in seri.tablolar[d].values()
+        for öbek in kural_öbekleri(ks)
+        if öbek[0].hedef != öbek[0].kaynak
+        and sum(kullanım.get(id(k), 0) for k in öbek) == 1)
     toplam_katman = sum(x["katman"] for x in dallar)
     proto_boy = sum(len(w) for w in seri.proto_kelimeler) / len(seri.proto_kelimeler)
     çocuk_boy = [sum(len(row[1 + d]) for row in seri.çiftler) / len(seri.çiftler)
@@ -263,13 +290,13 @@ def rapor_üret(seri):
         S.append(f"  {ad} dalı ({x['katman']} katman, ortalama "
                  f"{x['ortalama']:.2f} kural/katman):")
         for j in range(1, seri.katman[d] + 1):
-            kurallar = seri.tablolar[d].get(j, [])
-            if not kurallar:
+            öbekler = kural_öbekleri(seri.tablolar[d].get(j, []))
+            if not öbekler:
                 continue
             S.append(f"    Katman {j} ({katman_adı(ad, j - 1, seri.katman[d])} -> "
-                     f"{katman_adı(ad, j, seri.katman[d])}): {len(kurallar)} kural")
-            for k in kurallar:
-                S.append(f"      {kural_metni(k)}")
+                     f"{katman_adı(ad, j, seri.katman[d])}): {len(öbekler)} kural")
+            for öbek in öbekler:
+                S.append(f"      {öbek_metni(öbek)}")
         S.append("")
 
     S.append("-" * 72)

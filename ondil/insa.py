@@ -10,13 +10,15 @@ from sesbiçim.ünsüz import ÜNSÜZLER
 _SANAL_CEZA = 0.05
 _SANAL_KÜME = set(SANAL_HARFLER)
 TERS_ADIM_AĞIRLIĞI = 0.5
+YİNELİ_HİZALAMA = True
+HİZALAMA_TURU = 4
 
 
 def _yönlü_maliyet(p, y):
     return uzaklık(p, y) + TERS_ADIM_AĞIRLIĞI * ters_adım(p, y)
 
+from . import hizalama, kurallar, zamanlama
 from .hizalama import hizala
-from . import kurallar, zamanlama
 from .kurallar import (
     ayır, bağlam_işlevi, bağlam_özgüllük, sıralı_ayır,
 )
@@ -749,6 +751,21 @@ def _proto_inceleme(atama, düzensiz, korr_yerleri, hizalamalar, metatezler,
     return en_iyi_atama, en_iyi_sonuç
 
 
+def _ham_hizalamalar(sözcükler):
+    hizalama.KARŞILIK_SIKLIĞI = {}
+    ham = [hizala(a, b) for a, b in sözcükler]
+    if not YİNELİ_HİZALAMA:
+        return ham
+    for _ in range(HİZALAMA_TURU):
+        hizalama.KARŞILIK_SIKLIĞI = hizalama.karşılık_sıklıkları(ham)
+        yeni = [hizala(a, b) for a, b in sözcükler]
+        if yeni == ham:
+            break
+        ham = yeni
+    hizalama.KARŞILIK_SIKLIĞI = {}
+    return ham
+
+
 def seri_oluştur(çiftler, dal_adları=("A", "B"), en_az_katman=0,
                  türetim_eşiği=1, ön_dil_incelt=False, göçüşüm_yasak=frozenset(),
                  geç_ayrışma=None, günlük=None):
@@ -760,13 +777,14 @@ def seri_oluştur(çiftler, dal_adları=("A", "B"), en_az_katman=0,
     if len(dal_adları) != N:
         dal_adları = tuple(f"Dil{i + 1}" for i in range(N))
 
+    ham = _ham_hizalamalar(sözcükler) if N == 2 else None
+
     hizalamalar = []
     metatezler = []
     doğumlar = []
     for kno, kelimeler in enumerate(sözcükler):
         if N == 2:
-            a, b = kelimeler
-            sütunlar, d_olayları = _doğum_ayıkla(hizala(a, b))
+            sütunlar, d_olayları = _doğum_ayıkla(ham[kno])
             olaylar = []
             if kno not in göçüşüm_yasak:
                 sütunlar, olaylar = _metatez_ayıkla(sütunlar)

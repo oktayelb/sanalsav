@@ -1,10 +1,71 @@
-from sesbiçim.harf import BOŞ, DOĞUM_KAYNAĞI, alt_yazı, dizi_mi, taban, yol
+from sesbiçim.harf import (
+    BOŞ, DOĞUM_KAYNAĞI, alt_yazı, dizi_mi, taban, ters_adım_sayısı, yol,
+)
 
 from . import kurallar as kurallar_modülü
 from .kurallar import sıralı_ayır
 
 EN_ÇOK_TUR = 3000
 EK_KATMANLAR = (0, 1, 2, 3, 4, 6, 8)
+PAYLAŞILAN_ADIM = True
+PAYLAŞIM_TURU = 3
+
+
+def _adımlar(zincir):
+    return [(j, zincir[j - 1], zincir[j])
+            for j in range(1, len(zincir)) if zincir[j - 1] != zincir[j]]
+
+
+def _yol_ölçüsü(p):
+    return len(p), ters_adım_sayısı([taban(t) for t in p])
+
+
+def _paylaşılan_yolları_seç(gruplar, sütun_grubu, T):
+    ağırlık = {}
+    for sg in sütun_grubu:
+        for g in sg.values():
+            ağırlık[id(g)] = ağırlık.get(id(g), 0) + 1
+
+    seçenekli = []
+    for g in gruplar:
+        if g.serbest:
+            continue
+        yollar_ = [p for p in _yollar(g) if len(p) - 1 <= T]
+        if len(yollar_) < 2:
+            continue
+        en_iyi = min(_yol_ölçüsü(p) for p in yollar_)
+        uygunlar = [_yerleştir(p, T) for p in yollar_ if _yol_ölçüsü(p) == en_iyi]
+        if len(uygunlar) > 1:
+            seçenekli.append((g, uygunlar))
+
+    sayım = {}
+    for g in gruplar:
+        if g.serbest:
+            continue
+        for adım in _adımlar(g.zincir):
+            sayım[adım] = sayım.get(adım, 0) + ağırlık.get(id(g), 0)
+
+    for _ in range(PAYLAŞIM_TURU):
+        değişti = False
+        for g, uygunlar in seçenekli:
+            w = ağırlık.get(id(g), 0)
+            for adım in _adımlar(g.zincir):
+                sayım[adım] -= w
+
+            def puan(z):
+                return sum(sayım.get(adım, 0) for adım in _adımlar(z))
+
+            en_iyi = uygunlar[0]
+            for aday in uygunlar[1:]:
+                if puan(aday) > puan(en_iyi):
+                    en_iyi = aday
+            if en_iyi != g.zincir:
+                g.zincir = en_iyi
+                değişti = True
+            for adım in _adımlar(g.zincir):
+                sayım[adım] = sayım.get(adım, 0) + w
+        if not değişti:
+            break
 
 
 def _biçimler(sıra, zincir, j):
@@ -113,6 +174,8 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
             g.zincir = [g.token] * (T + 1)
         else:
             g.zincir = _yerleştir(min(_yollar(g), key=len), T)
+    if PAYLAŞILAN_ADIM:
+        _paylaşılan_yolları_seç(gruplar, sütun_grubu, T)
     serbest = {id(g.zincir) for g in gruplar if g.serbest}
 
     def öğren(dur, baştan=1, önceki_tablo=None):

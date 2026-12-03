@@ -4,7 +4,7 @@ import json
 from sesbiçim.harf import BOŞ, dizi_harfleri, dizi_mi
 
 from .insa import GÖÇÜŞÜM, _kural_seç
-from .rapor import istatistik, katman_adı, kural_metni
+from .rapor import istatistik, katman_adı, kural_öbekleri, öbek_metni
 
 
 def _izli_katman(w, kurallar):
@@ -22,7 +22,7 @@ def _izli_katman(w, kurallar):
                 i += 1
         return adımlar
     adımlar = []
-    no = {id(k): n for n, k in enumerate(kurallar)}
+    no = {id(k): n for n, öbek in enumerate(kural_öbekleri(kurallar)) for k in öbek}
     for i, t in enumerate(w):
         k = _kural_seç(kurallar, w, i)
         if k is None:
@@ -52,7 +52,8 @@ def _veri(seri):
                 "harf": k_ist["harf"],
                 "doğan": k_ist["doğan"],
                 "yiten": k_ist["yiten"],
-                "kurallar": [{"m": kural_metni(k)} for k in kurallar],
+                "kurallar": [{"m": öbek_metni(öbek)}
+                             for öbek in kural_öbekleri(kurallar)],
             })
         x = ist["dallar"][d]
         dallar.append({
