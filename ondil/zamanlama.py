@@ -105,10 +105,12 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
             g.zincir = _yerleştir(min(_yollar(g), key=len), T)
     serbest = {id(g.zincir) for g in gruplar if g.serbest}
 
-    def öğren(dur):
+    def öğren(dur, baştan=1, önceki_tablo=None):
         zh = zincir_haritası()
         tablo, ilk, toplam = {}, None, 0
-        for j in range(1, T + 1):
+        for j in range(1, baştan):
+            tablo[j] = önceki_tablo[j]
+        for j in range(baştan, T + 1):
             kurallar, çakışmalar = katman_öğren(sözcükler, zh, j, serbest)
             tablo[j] = kurallar
             if serbest:
@@ -216,11 +218,25 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
                     return True
         return False
 
+    def ilk_değişen_konum(eski_zincirler):
+        konum = T + 1
+        for g in gruplar:
+            eski = eski_zincirler.get(id(g))
+            if eski is None or eski == g.zincir:
+                continue
+            for i in range(len(eski)):
+                if eski[i] != g.zincir[i]:
+                    konum = min(konum, i)
+                    break
+        return konum
+
+    tablo, baştan = None, 1
     for tur in range(EN_ÇOK_TUR):
-        tablo, ilk, _ = öğren(dur=True)
+        tablo, ilk, _ = öğren(dur=True, baştan=baştan, önceki_tablo=tablo)
         if ilk is None:
             return tablo, _etiket_say(gruplar), 0
         j, çakışmalar = ilk
+        eski_zincirler = {id(g): list(g.zincir) for g in gruplar if not g.serbest}
         onarıldı = False
         onarılan = set()
         for çakışma in çakışmalar:
@@ -233,6 +249,7 @@ def _dene(gruplar, sözcükler, sütun_grubu, T, sayaç, geç_ayrışma=False):
                 onarılan |= gids
         if not onarıldı:
             break
+        baştan = max(1, min(j, ilk_değişen_konum(eski_zincirler)))
     tablo, _, çözülemeyen = öğren(dur=False)
     return tablo, _etiket_say(gruplar), çözülemeyen
 
